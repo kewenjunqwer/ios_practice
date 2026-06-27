@@ -81,6 +81,10 @@ class NetWorkManager{
   func toLogin( body: Data? = nil, completion: @escaping (Result<Res<UserData>, Error>) -> Void){
     httpRequest(api: "/api/login", method: "POST", body: body, completion: completion)
   }
+  // 注册
+  func toRegister( body: Data? = nil, completion: @escaping (Result<Res<UserData>, Error>) -> Void){
+    httpRequest(api: "/api/register", method: "POST", body: body, completion: completion)
+  }
   // 获取所有的歌曲呀
   func getAllsings( completion: @escaping (Result<Res<SingsData>, Error>) -> Void){
     httpRequest(api: "/api/sings", completion: completion)

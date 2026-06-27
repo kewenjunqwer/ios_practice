@@ -53,5 +53,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     // to restore the scene back to its current state.
   }
 
+  // 切换到登录页
+  func switchToLogin() {
+    let loginVC = Login()
+    let navController = UINavigationController(rootViewController: loginVC)
+    window?.rootViewController = navController
+    window?.makeKeyAndVisible()
+  }
+
 }
 

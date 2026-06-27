@@ -41,6 +41,16 @@ class Login: UIViewController,UITextFieldDelegate {
     return button
   }()
   
+  let switchModeButton: UIButton = {
+    let button = UIButton()
+    button.setTitle("没有账号？点击注册", for: .normal)
+    button.setTitleColor(.systemBlue, for: .normal)
+    button.titleLabel?.font = UIFont.systemFont(ofSize: 14)
+    return button
+  }()
+  
+  var isRegisterMode = false
+  
   override func viewDidLoad() {
     super.viewDidLoad()
     view.backgroundColor = .white
@@ -53,12 +63,12 @@ class Login: UIViewController,UITextFieldDelegate {
     bindEvent()
   }
   
-  // 利用snapkit进行布局
   func viewSetUp(){
     view.addSubview(titleLabel)
     view.addSubview(usernameTextField)
     view.addSubview(passwordTextField)
     view.addSubview(loginButton)
+    view.addSubview(switchModeButton)
   }
   
   func frameSetup() {
@@ -66,7 +76,6 @@ class Login: UIViewController,UITextFieldDelegate {
       make.centerX.equalToSuperview()
       make.top.equalTo(view.safeAreaLayoutGuide).offset(40)
     }
-    // 创建 usernameTextField 并设置约束
     usernameTextField.snp.makeConstraints { make in
       make.centerX.equalToSuperview()
       make.top.equalTo(titleLabel.snp.bottom).offset(100)
@@ -74,7 +83,6 @@ class Login: UIViewController,UITextFieldDelegate {
       make.trailing.equalTo(view).offset(-20)
     }
     
-    // 创建 passwordTextField 并设置约束
     passwordTextField.snp.makeConstraints { make in
       make.centerX.equalToSuperview()
       make.top.equalTo(usernameTextField.snp.bottom).offset(20)
@@ -88,12 +96,31 @@ class Login: UIViewController,UITextFieldDelegate {
       make.width.equalTo(200)
       make.height.equalTo(40)
     }
+    
+    switchModeButton.snp.makeConstraints { make in
+      make.centerX.equalToSuperview()
+      make.top.equalTo(loginButton.snp.bottom).offset(20)
+    }
   }
-  // 搬定事件
+  
   func bindEvent(){
     loginButton.addTarget(self, action: #selector(loginButtonTapped), for: .touchUpInside)
+    switchModeButton.addTarget(self, action: #selector(switchMode), for: .touchUpInside)
   }
-  // 开始输入账户民或者密码
+  
+  @objc func switchMode() {
+    isRegisterMode.toggle()
+    if isRegisterMode {
+      titleLabel.text = "注册"
+      loginButton.setTitle("注册", for: .normal)
+      switchModeButton.setTitle("已有账号？点击登录", for: .normal)
+    } else {
+      titleLabel.text = "登录"
+      loginButton.setTitle("登录", for: .normal)
+      switchModeButton.setTitle("没有账号？点击注册", for: .normal)
+    }
+  }
+  
   func textFieldDidBeginEditing(_ textField: UITextField) {
     if textField == usernameTextField {
       usernameTextField.becomeFirstResponder()
@@ -107,7 +134,6 @@ class Login: UIViewController,UITextFieldDelegate {
     passwordTextField.resignFirstResponder()
   }
   
-  // 进行登陆
   @objc func loginButtonTapped() {
 
     if let account = usernameTextField.text,!account.isEmpty,
@@ -117,44 +143,66 @@ class Login: UIViewController,UITextFieldDelegate {
           "password": password
       ]
       
-      // 将参数转换为 JSON 格式的 Data
       guard let jsonData = try? JSONSerialization.data(withJSONObject: parameters,options: []) else {
           print("Failed to convert parameters to JSON data")
           return
       }
       
-      // 进行登陆
-      do{
-        NetWorkManager.shared.toLogin(body: jsonData) { result in
-          switch result {
-            case .success(let res):
-              if res.code == 0 {
-                LoginStatus.setlogin(true)
-                LoginStatus.setExpiration(3600 * 24)
-                UserInfo.shared.account = res.data.user.account
-                UserInfo.shared.userId = res.data.user.userId
-                DispatchQueue.main.async {
-                  let mainVC = Main()
-                  self.navigationController?.pushViewController(mainVC, animated: true)
-                }
-              }else{
-                self.showAlert(message: res.message)
-              }
-            case .failure(let error):
-              print("Login failed with error: \(error)")
-          }
-        }
-      }catch {
-        print("Error converting dictionary to Data: \(error)")
+      if isRegisterMode {
+        handleRegister(body: jsonData)
+      } else {
+        handleLogin(body: jsonData)
       }
     }
   }
-    
   
-  // 提示错误信息
+  func handleLogin(body: Data) {
+    NetWorkManager.shared.toLogin(body: body) { result in
+      switch result {
+        case .success(let res):
+          if res.code == 0 {
+            LoginStatus.setlogin(true)
+            LoginStatus.setExpiration(3600 * 24)
+            UserInfo.shared.account = res.data.user.account
+            UserInfo.shared.userId = res.data.user.userId
+            DispatchQueue.main.async {
+              let mainVC = Main()
+              self.navigationController?.pushViewController(mainVC, animated: true)
+            }
+          }else{
+            self.showAlert(message: res.message)
+          }
+        case .failure(let error):
+          print("Login failed with error: \(error)")
+      }
+    }
+  }
+  
+  func handleRegister(body: Data) {
+    NetWorkManager.shared.toRegister(body: body) { result in
+      switch result {
+        case .success(let res):
+          if res.code == 0 {
+            LoginStatus.setlogin(true)
+            LoginStatus.setExpiration(3600 * 24)
+            UserInfo.shared.account = res.data.user.account
+            UserInfo.shared.userId = res.data.user.userId
+            DispatchQueue.main.async {
+              let mainVC = Main()
+              self.navigationController?.pushViewController(mainVC, animated: true)
+            }
+          }else{
+            self.showAlert(message: res.message)
+          }
+        case .failure(let error):
+          print("Register failed with error: \(error)")
+      }
+    }
+  }
+  
   func showAlert(message: String) {
-    let alert = UIAlertController(title: "登录结果", message: message, preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "OK", style: .default, handler: nil))
+    let alert = UIAlertController(title: "提示", message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: "确定", style: .default, handler: nil))
     present(alert, animated: true, completion: nil)
   }
 }

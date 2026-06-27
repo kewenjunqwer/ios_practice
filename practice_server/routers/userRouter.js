@@ -26,6 +26,39 @@ userRouter.post("/login", async (ctx, next) => {
     }
 })
 
+// 注册新用户
+userRouter.post("/register", async (ctx, next) => {
+    const { account, password } = ctx.request.body
+    if (!account || !password) {
+        ctx.body = Res(-1, {}, "账号和密码不能为空")
+        return
+    }
+    const userData = await fs.readFile(path.join(__dirname, '../data.json'), 'utf-8');
+    const data = JSON.parse(userData);
+    const users = data.users;
+    // 检查账号是否已存在
+    const existingUser = users.find(item => item.account === account)
+    if (existingUser) {
+        ctx.body = Res(-1, {}, "账号已存在")
+        return
+    }
+    // 生成新 userId
+    const maxId = users.reduce((max, user) => Math.max(max, parseInt(user.userId) || 0), 0)
+    const newUser = {
+        userId: String(maxId + 1),
+        account: account,
+        password: password
+    }
+    data.users.push(newUser)
+    const jsonData = JSON.stringify(data, null, 4)
+    try {
+        await fs.writeFile(path.join(__dirname, '../data.json'), jsonData, "utf-8")
+        ctx.body = Res(0, { user: newUser }, "注册成功")
+    } catch (err) {
+        ctx.body = Res(-1, {}, "注册失败，请重试")
+    }
+})
+
 // 修改密码
 userRouter.post("/changepwd", async (ctx, next) => {
     const { userId, password, newPassword } = ctx.request.body

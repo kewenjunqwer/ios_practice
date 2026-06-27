@@ -28,6 +28,12 @@ class LoginStatus{
     return true
   }
   
+  // 退出登录，清除登录状态
+  static func logout() {
+    UserDefaults.standard.set(false, forKey: USER_LOGIN)
+    UserDefaults.standard.removeObject(forKey: LOGIN_EXPIRATION)
+  }
+  
   private static let USER_LOGIN = "USER_LOGIN"
   
   private static let LOGIN_EXPIRATION = "LOGIN_EXPIRATION"
